@@ -16,7 +16,8 @@ button,select,input{font:inherit}
 button{min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--acc);color:#fff;font-weight:500;cursor:pointer}
 button.alt{background:#4e5058}
 button:disabled{opacity:.45;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -31,9 +32,11 @@ main{max-width:1240px;margin:0 auto;padding:28px 16px 60px}
 #drop.on{border-color:var(--acc);color:var(--ink)}
 #stageWrap{position:relative;background:#000;border-radius:12px;overflow:hidden;touch-action:none}
 #stage{display:block;width:100%;cursor:grab}
+#stage:focus-visible{outline-offset:-3px}
 #stage.drag{cursor:grabbing}
 .hint{font-size:14px;color:var(--mute);margin:8px 0 0}
 label{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.5em;align-items:center;gap:10px;font-size:15px;margin:8px 0}
+label:has(select){grid-template-columns:9.5em minmax(0,1fr)}label:has(select)>span{display:none}
 label output{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 h2{font-size:18px;margin:4px 0 8px}
@@ -43,11 +46,12 @@ h2{font-size:18px;margin:4px 0 8px}
 #status{font-size:14px;color:var(--mute);margin-top:6px;min-height:1.5em}
 .outs{display:grid;grid-template-columns:minmax(0,2.5fr) minmax(0,1fr);gap:14px;margin-top:14px}
 .outs figure{margin:0}
+@media(max-width:560px){.outs{grid-template-columns:minmax(0,1fr)}.outs figure+figure img{max-width:50%}}
 .outs img{width:100%;display:block;border-radius:8px;background:#000}
 .outs figcaption{font-size:13px;color:var(--mute);margin-top:4px}
 .warn{color:var(--warn)}
 label.chk{display:flex;gap:10px;align-items:center}
-label.chk input{width:22px;height:22px;accent-color:var(--acc)}
+label.chk input{flex:none;width:22px;height:22px;accent-color:var(--acc)}
 select{min-height:44px;background:#1e1f22;color:var(--ink);border:1px solid #4e5058;border-radius:8px;padding:0 10px;width:100%}
 </style>
 <main>
@@ -56,16 +60,16 @@ select{min-height:44px;background:#1e1f22;color:var(--ink);border:1px solid #4e5
 
 <div class="grid">
 <section class="box">
-<div id="drop">Clique ou dépose un GIF ici (PNG, JPG, WebP marchent aussi)<input id="file" type="file" accept="image/*" hidden></div>
-<div id="stageWrap"><canvas id="stage" width="600" height="420"></canvas></div>
-<p class="hint">La zone hors du profil est grisée. Le cercle = ta PDP, le haut = ta bannière.</p>
+<div id="drop" role="button" tabindex="0">Clique ou dépose un GIF ici (PNG, JPG, WebP marchent aussi, en image fixe)</div><input id="file" type="file" accept="image/*" hidden>
+<div id="stageWrap"><canvas id="stage" width="600" height="420" tabindex="0" role="application" aria-label="Cadrage : flèches pour déplacer, plus et moins pour zoomer"></canvas></div>
+<p class="hint">La zone hors du profil est grisée. Le cercle = ta PDP, le haut = ta bannière. Au clavier : flèches pour déplacer (Maj pour aller plus vite), + et - pour zoomer.</p>
 </section>
 
 <section class="box">
 <h2>Cadrage</h2>
 <label>Zoom<input type="range" id="zoom" min="5" max="400" value="100"><output id="zoomV"></output></label>
 <h2>Géométrie du profil</h2>
-<label>Preset<select id="preset"><option value="popout">Popout (mesuré sur ta capture)</option><option value="old">Ancien popout 340px</option></select><span></span></label>
+<label>Preset<select id="preset"><option value="popout">Popout actuel (carte de 300 px)</option><option value="old">Ancien popout 340px</option></select><span></span></label>
 <label>Largeur carte<input type="range" id="W" min="240" max="600" value="300"><output></output></label>
 <label>Hauteur bannière<input type="range" id="BH" min="60" max="240" value="105"><output></output></label>
 <label>Diamètre PDP<input type="range" id="D" min="40" max="160" value="80"><output></output></label>
@@ -80,9 +84,9 @@ select{min-height:44px;background:#1e1f22;color:var(--ink);border:1px solid #4e5
 <label>Poids cible (Mo)<input type="range" id="MAX" min="2" max="10" step="0.5" value="10"><output></output></label>
 <label class="chk"><input type="checkbox" id="FILL" checked> Compléter jusqu'au poids cible pile (octets de remplissage invisibles, n'ajoute pas de qualité)</label>
 <p class="hint">Aucune frame supprimée, timings d'origine conservés à l'identique. Chaque frame a sa propre palette de 256 couleurs. L'outil cherche par dichotomie la plus grande résolution qui remplit le poids cible au plus près de 100 %, puis affine avec la fidélité des couleurs. Plusieurs essais, donc ça peut prendre un peu de temps.</p>
-<div class="row"><button id="go" disabled>Générer les GIF</button></div>
-<div class="bar"><i id="prog"></i></div>
-<div id="status"></div>
+<div class="row"><button id="go" disabled>Générer les GIF</button><button id="stop" class="alt" hidden>Annuler</button></div>
+<div class="bar" id="bar" role="progressbar" aria-label="Avancement de la génération" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="prog"></i></div>
+<div id="status" role="status">Dépose un GIF pour commencer.</div>
 </section>
 </div>
 
@@ -110,27 +114,36 @@ select{min-height:44px;background:#1e1f22;color:var(--ink);border:1px solid #4e5
 </main>
 
 <script type="module">
-import {parseGIF,decompressFrames} from 'https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm';
-import {GIFEncoder,quantize,applyPalette} from 'https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm';
 {
 const $=id=>document.getElementById(id);
 const cv=$('stage'),cx=cv.getContext('2d');
 const P=['W','BH','D','AX','AY','R','BW','AS','MAX'];
 const presets={popout:{W:300,BH:105,D:80,AX:8,AY:53,R:6},old:{W:340,BH:120,D:80,AX:16,AY:76,R:6}};
-let frames=[],srcW=0,srcH=0,fi=0,tNext=0;
+// Erreur dont le message est déjà écrit pour l'utilisateur
+class Info extends Error{}
+const say=(t,bad)=>{$('status').textContent=t;$('status').classList.toggle('warn',!!bad)};
+// Les bibliothèques sont chargées à part : sans réseau, la page reste utilisable et peut réessayer
+const CDN='https://cdn.jsdelivr.net/npm/';
+let libs=null,tries=0;
+const lib=()=>libs??=(async()=>{
+ const q=tries++?'?essai='+tries:''; // un import raté peut rester en cache
+ try{const [a,b]=await Promise.all([import(CDN+'gifuct-js@2.1.2/+esm'+q),import(CDN+'gifenc@1.0.3/dist/gifenc.esm.js'+q)]);return {...a,...b}}
+ catch(e){libs=null;throw new Info('Les outils GIF (jsDelivr) n\'ont pas pu être téléchargés. Vérifie ta connexion ou ton bloqueur de scripts, puis réessaie.')}
+})();
+let frames=[],srcW=0,srcH=0,fi=0,tNext=0,dirty=true;
 let s=1,ox=0,oy=0; // source -> card coords
 let outBan=null,outAva=null;
 const v=k=>+$(k).value;
 const PAD=40; // card padding area around in preview
 
-function syncOut(){for(const k of P){const o=$(k).nextElementSibling;if(o)o.textContent=$(k).value}$('zoomV').textContent=Math.round(s*100*1e3/1e3)+'%'}
-function cardH(){return Math.max(v('AY')+v('D')+v('R')+30,v('BH')+60)}
+function syncOut(){dirty=true;for(const k of P){const o=$(k).nextElementSibling;if(o)o.textContent=$(k).value}$('zoomV').textContent=Math.round(s*100)+'%'}
+function cardH(){return Math.max(v('AY')+v('D')+2*v('R')+42,v('BH')+60)}
 function fit(){ // cover banner+avatar zone
  const W=v('W'),H=v('AY')+v('D');
  s=Math.max(W/srcW,H/srcH);ox=(W-srcW*s)/2;oy=(H-srcH*s)/2;$('zoom').value=Math.round(s*100);syncOut();
 }
 function setZoom(ns,cxp,cyp){ // keep point (card coords) fixed
- const px=(cxp-ox)/s,py=(cyp-oy)/s;s=ns;ox=cxp-px*s;oy=cyp-py*s;$('zoom').value=Math.round(s*100);syncOut();
+ if(!frames.length)return;const px=(cxp-ox)/s,py=(cyp-oy)/s;s=Math.min(20,Math.max(.01,ns));ox=cxp-px*s;oy=cyp-py*s;$('zoom').value=Math.round(s*100);syncOut();
 }
 // regions in card coords
 const RAT=()=>$('BR').value.split(',').map(Number);
@@ -165,69 +178,112 @@ function draw(){
 function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
 
 function loop(t){
- if(frames.length>1&&t>=tNext){fi=(fi+1)%frames.length;tNext=t+frames[fi].delay}
- draw();requestAnimationFrame(loop);
+ if(frames.length>1&&t>=tNext){fi=(fi+1)%frames.length;tNext=t+frames[fi].delay;dirty=true}
+ if(dirty){dirty=false;draw()}
+ requestAnimationFrame(loop);
 }
+new ResizeObserver(()=>dirty=true).observe(cv);
 
+// Mémoire : une frame décodée pèse 4 octets par pixel. Au delà du budget, les frames de travail sont réduites
+// (le cadrage reste en coordonnées de la source, donc rien d'autre ne change)
+const PX_TOTAL=1.5e8,PX_FRAME=1.6e7,PX_SOURCE=6e7;
+const shrink=(w,h,n)=>Math.min(1,Math.sqrt(PX_TOTAL/(w*h*n)),Math.sqrt(PX_FRAME/(w*h)));
+const sized=(src,w,h,k)=>createImageBitmap(src,k<1?{resizeWidth:Math.max(1,Math.round(w*k)),resizeHeight:Math.max(1,Math.round(h*k)),resizeQuality:'high'}:{});
+let loadId=0;
 async function load(file){
- $('status').textContent='Lecture…';frames=[];
- const buf=await file.arrayBuffer();
- const isGif=new Uint8Array(buf.slice(0,3)).every((b,i)=>b==='GIF'.charCodeAt(i));
- if(isGif){
-  const gif=parseGIF(buf),fr=decompressFrames(gif,true);
-  srcW=gif.lsd.width;srcH=gif.lsd.height;
-  const full=new OffscreenCanvas(srcW,srcH),fc=full.getContext('2d',{willReadFrequently:true});
-  const patch=new OffscreenCanvas(1,1),pc=patch.getContext('2d');
-  for(const f of fr){
-   const d=f.dims;let prev=null;
-   if(f.disposalType===3)prev=fc.getImageData(0,0,srcW,srcH);
-   patch.width=d.width;patch.height=d.height;pc.putImageData(new ImageData(f.patch,d.width,d.height),0,0);
-   fc.drawImage(patch,d.left,d.top);
-   frames.push({bmp:await createImageBitmap(full),raw:f.delay,delay:f.delay>=20?f.delay:100});
-   if(f.disposalType===2)fc.clearRect(d.left,d.top,d.width,d.height);
-   if(prev)fc.putImageData(prev,0,0);
+ const id=++loadId,out=[];let w,h,k=1,cutShort=false;
+ say('Lecture…');if(!running)progress(0);
+ try{
+  if(running){stop=true;await running}
+  const buf=await file.arrayBuffer(),bytes=new Uint8Array(buf);
+  if(String.fromCharCode(...bytes.subarray(0,3))==='GIF'){
+   const {parseGIF,decompressFrames}=await lib();
+   const gif=parseGIF(buf),raw=gif.frames.filter(f=>f.image);w=gif.lsd.width;h=gif.lsd.height;
+   if(!raw.length||!w||!h)throw new Info('Ce GIF ne contient aucune image lisible. Réexporte le puis réessaie.');
+   if(w*h>PX_SOURCE)throw new Info(`Ce GIF est trop grand (${w}×${h}). Réduis ses dimensions puis réessaie.`);
+   k=shrink(w,h,raw.length);cutShort=!bytes.subarray(-16).includes(0x3B);
+   const full=new OffscreenCanvas(w,h),fc=full.getContext('2d',{willReadFrequently:true});
+   const patch=new OffscreenCanvas(1,1),pc=patch.getContext('2d');
+   for(let i=0;i<raw.length;i++){
+    // une frame à la fois : tout décompresser d'un coup double la mémoire et fige l'onglet
+    const [f]=decompressFrames({frames:[raw[i]],gct:gif.gct},true),d=f.dims;raw[i]=null;
+    const prev=f.disposalType===3?fc.getImageData(0,0,w,h):null;
+    patch.width=d.width;patch.height=d.height;pc.putImageData(new ImageData(f.patch,d.width,d.height),0,0);
+    fc.drawImage(patch,d.left,d.top);
+    const ms=f.delay??100; // sans délai, les navigateurs affichent la frame 100 ms
+    out.push({bmp:await sized(full,w,h,k),raw:ms,delay:ms>=20?ms:100});
+    if(f.disposalType===2)fc.clearRect(d.left,d.top,d.width,d.height);
+    if(prev)fc.putImageData(prev,0,0);
+    if(i%4===3){say(`Lecture : frame ${i+1}/${raw.length}`);await tick()}
+    if(id!==loadId){out.forEach(f=>f.bmp.close());return}
+   }
+  }else{
+   let bmp;try{bmp=await createImageBitmap(new Blob([buf]))}catch{throw new Info('Fichier illisible. Utilise un GIF, un PNG, un JPG ou un WebP.')}
+   w=bmp.width;h=bmp.height;k=shrink(w,h,1);
+   if(k<1){const small=await sized(bmp,w,h,k);bmp.close();bmp=small}
+   out.push({bmp,raw:1000,delay:1000});
   }
- }else{
-  const bmp=await createImageBitmap(new Blob([buf]));srcW=bmp.width;srcH=bmp.height;frames=[{bmp,raw:1000,delay:1000}];
+ }catch(e){
+  out.forEach(f=>f.bmp.close());if(id!==loadId)return;
+  if(!(e instanceof Info))console.warn(e);
+  say((e instanceof Info?e.message:'Impossible de lire ce fichier : il est abîmé ou trop lourd pour la mémoire du navigateur.')+(frames.length?' L\'image précédente est conservée.':''),true);return;
  }
- fi=0;fit();$('go').disabled=false;
+ if(running){stop=true;await running} // une génération lancée pendant la lecture utilise encore les anciennes frames
+ if(id!==loadId){out.forEach(f=>f.bmp.close());return}
+ const old=frames;frames=out;srcW=w;srcH=h;old.forEach(f=>f.bmp.close());
+ fi=0;tNext=0;fit();$('go').disabled=false;
  const tot=frames.reduce((a,f)=>a+f.delay,0);
- $('status').textContent=`${srcW}×${srcH}, ${frames.length} frame${frames.length>1?'s':''}, ${(tot/1000).toFixed(2)} s`;
+ say(`${w}×${h}, `+(frames.length>1?`${frames.length} frames, ${(tot/1000).toFixed(2)} s`:'image fixe')+(k<1?`. Source très lourde : travail à ${Math.round(k*100)} % de sa taille pour ménager la mémoire`:'')+(cutShort?'. Attention, ce GIF semble incomplet : la fin peut manquer':''),cutShort);
 }
 
 // input
 const drop=$('drop');
 drop.onclick=()=>$('file').click();
-$('file').onchange=e=>e.target.files[0]&&load(e.target.files[0]).catch(err=>$('status').textContent='Erreur : '+err.message);
-drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};
-drop.ondragleave=()=>drop.classList.remove('on');
-drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');const f=e.dataTransfer.files[0];f&&load(f).catch(err=>$('status').textContent='Erreur : '+err.message)};
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
+$('file').onchange=e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''};
+// Toute la page accepte le dépôt : un fichier lâché à côté ne remplace pas l'onglet
+addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('on')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('on')});
+addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on');const f=e.dataTransfer.files[0];if(f)load(f)});
 
 // pan / zoom
 const toCard=e=>{const r=cv.getBoundingClientRect(),sc=r.width/(v('W')+PAD*2);return [(e.clientX-r.left)/sc-PAD,(e.clientY-r.top)/sc-PAD,sc]};
 let dragging=null;
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);dragging={x:e.clientX,y:e.clientY};cv.classList.add('drag')};
-cv.onpointermove=e=>{if(!dragging)return;const sc=cv.getBoundingClientRect().width/(v('W')+PAD*2);ox+=(e.clientX-dragging.x)/sc;oy+=(e.clientY-dragging.y)/sc;dragging={x:e.clientX,y:e.clientY}};
-cv.onpointerup=cv.onpointercancel=()=>{dragging=null;cv.classList.remove('drag')};
+cv.onpointerdown=e=>{if(dragging)return;cv.setPointerCapture(e.pointerId);dragging={id:e.pointerId,x:e.clientX,y:e.clientY};cv.classList.add('drag')};
+cv.onpointermove=e=>{if(dragging?.id!==e.pointerId)return;const sc=cv.getBoundingClientRect().width/(v('W')+PAD*2);ox+=(e.clientX-dragging.x)/sc;oy+=(e.clientY-dragging.y)/sc;dragging.x=e.clientX;dragging.y=e.clientY;dirty=true};
+cv.onpointerup=cv.onpointercancel=e=>{if(dragging?.id!==e.pointerId)return;dragging=null;cv.classList.remove('drag')};
 cv.addEventListener('wheel',e=>{if(!frames.length)return;e.preventDefault();const [x,y]=toCard(e);setZoom(s*Math.exp(-e.deltaY*0.0015),x,y)},{passive:false});
+cv.onkeydown=e=>{
+ const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],z={'+':1.02,'=':1.02,'-':1/1.02}[e.key];if(!frames.length||e.ctrlKey||e.metaKey||!m&&!z)return;
+ e.preventDefault();if(m){const p=e.shiftKey?10:1;ox+=m[0]*p;oy+=m[1]*p;dirty=true}else setZoom(s*z,v('W')/2,(v('AY')+v('D'))/2);
+};
 $('zoom').oninput=()=>{const W=v('W');setZoom(v('zoom')/100,W/2,(v('AY')+v('D'))/2)};
 for(const k of P)$(k).oninput=syncOut;
 $('preset').onchange=()=>{const p=presets[$('preset').value];for(const k in p)$(k).value=p[k];syncOut()};
+$('BR').onchange=syncOut;
 
 // export
-function region(f,reg,ow,oh,ctx){
+// Le travail porte sur une copie du cadrage (j) : bouger l'image pendant la génération ne décale pas les fichiers
+function region(j,f,reg,ow,oh,ctx){
  const k=ow/reg.w;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#111214';ctx.fillRect(0,0,ow,oh);
- ctx.setTransform(k,0,0,k,-reg.x*k,-reg.y*k);ctx.imageSmoothingQuality='high';ctx.drawImage(f.bmp,ox,oy,srcW*s,srcH*s);
+ ctx.setTransform(k,0,0,k,-reg.x*k,-reg.y*k);ctx.imageSmoothingQuality='high';ctx.drawImage(f.bmp,j.ox,j.oy,j.srcW*j.s,j.srcH*j.s);
 }
-const tick=()=>new Promise(r=>setTimeout(r));
+// MessageChannel : contrairement à setTimeout, il n'est pas ralenti quand l'onglet passe en arrière plan
+const mc=new MessageChannel(),wait=[];mc.port1.onmessage=()=>wait.shift()();
+const tick=()=>new Promise(r=>{wait.push(r);mc.port2.postMessage(0)});
+let running=null,stop=false;
+// Au delà de 8000 teintes, le regroupement en rgb565 prend des secondes par frame et fige l'onglet.
+// En rgb444 l'erreur de couleur mesurée est la même, pour une fraction du temps
+function tones(px){const seen=new Uint8Array(65536);let n=0;for(let i=0;i<px.length;i+=4){const c=px[i]>>3<<11|px[i+1]>>2<<5|px[i+2]>>3;if(!seen[c]){seen[c]=1;n++}}return n}
 // one encoding pass: every source frame kept with its original delay, palette per frame
 // (built only from pixels that changed), unchanged pixels transparent. t = RGB distance under which a pixel counts as unchanged
-async function encode(reg,ow,oh,t,label){
+async function encode(j,reg,ow,oh,t,label){
+ const {GIFEncoder,quantize,applyPalette}=await lib();
  const c=new OffscreenCanvas(ow,oh),ctx=c.getContext('2d',{willReadFrequently:true});
- const n=frames.length,N=ow*oh,t2=t*t,enc=GIFEncoder();
+ const n=j.frames.length,N=ow*oh,t2=t*t,enc=GIFEncoder();
  const disp=new Uint8Array(N*3),ch=new Uint8Array(N),buf=new Uint8ClampedArray(N*4);
  for(let i=0;i<n;i++){
-  const f=frames[i];region(f,reg,ow,oh,ctx);
+  const f=j.frames[i];region(j,f,reg,ow,oh,ctx);
   const data=ctx.getImageData(0,0,ow,oh).data;
   let k=0;
   for(let p=0;p<N;p++){
@@ -236,7 +292,7 @@ async function encode(reg,ow,oh,t,label){
    ch[p]=1;buf[k++]=data[q];buf[k++]=data[q+1];buf[k++]=data[q+2];buf[k++]=255;
   }
   const px=buf.subarray(0,Math.max(k,4));
-  const pal=quantize(px,i?255:256),idx=applyPalette(px,pal);
+  const pal=quantize(px,i?255:256,{format:tones(px)>8000?'rgb444':'rgb565'}),idx=applyPalette(px,pal);
   const out=new Uint8Array(N);let m=0;
   if(i){while(pal.length<255)pal.push([0,0,0]);pal.push([0,0,0])}
   for(let p=0;p<N;p++){
@@ -249,29 +305,30 @@ async function encode(reg,ow,oh,t,label){
    out[p]=a;disp[r]=C[0];disp[r+1]=C[1];disp[r+2]=C[2];
   }
   enc.writeFrame(out,ow,oh,i?{palette:pal,delay:f.raw,transparent:true,transparentIndex:255,dispose:1}:{palette:pal,delay:f.raw,repeat:0,dispose:1});
-  if(i%2===0){$('status').textContent=`${label} : frame ${i+1}/${n}`;await tick()}
+  say(`${label} : frame ${i+1}/${n}`);await tick();if(stop)throw new Info('Génération annulée.');
  }
  enc.finish();return new Blob([enc.bytes()],{type:'image/gif'});
 }
 const LIM=()=>Math.round(v('MAX')*1e6); // Mo = 1 000 000 octets
-// phase 1 : dichotomie sur la résolution (bannière en multiples du ratio pour un ratio exact)
+// phase 1 : dichotomie sur la résolution (bannière en multiples de 17 ou 5 : hauteur entière, ratio exact)
 // phase 2 : on baisse la tolérance couleur (plus fidèle = plus lourd) et on tente +1 cran de résolution pour coller à 100 %
-async function best(reg,w,h,label,p0,p1){
- const max=LIM(),isA=label==='PDP',[ra,rb]=RAT(),minW=isA?128:(ra===17?680:400),step=1;
+async function best(j,reg,w,label,p0,p1){
+ const max=j.max,isA=label==='PDP',[ra,rb]=j.rat,step=isA?1:ra,adv=isA?128:(ra===17?680:400);
+ let minW=adv; // taille conseillée, abandonnée seulement si le poids ne passe pas autrement
  const snap=x=>Math.max(minW,Math.min(Math.floor(w/step)*step,Math.round(x/step)*step));
  const dimsOf=ow=>[ow,isA?ow:Math.round(ow*rb/ra)];
  let slo=0,shi=0,lo=0,hi=Infinity,W=snap(Math.min(w,isA?512:1000)),t=2,good=null,last=null,n=0;
  const tryIt=async(ow,tt)=>{
-  n++;$('prog').style.width=(p0+(p1-p0)*Math.min(n,14)/14)*100+'%';
-  const [a,b]=dimsOf(ow),bl=await encode(reg,a,b,tt,`${label} (essai ${n}, ${a}×${b})`);
+  n++;progress(p0+(p1-p0)*Math.min(n,14)/14);
+  const [a,b]=dimsOf(ow),bl=await encode(j,reg,a,b,tt,`${label} (essai ${n}, ${a}×${b})`);
   last={blob:bl,dims:[a,b],t:tt};
   if(bl.size<=max&&(!good||bl.size>good.blob.size))good=last;
   return bl.size;
  };
- for(let i=0;i<16;i++){
+ for(let i=0;i<24;i++){
   const ow=snap(W),sz=await tryIt(ow,t);
   if(sz<=max){if(ow>lo){lo=ow;slo=sz}if(ow>=snap(w)||sz>=max*0.997)break}
-  else{if(ow<hi){hi=ow;shi=sz}if(ow<=minW){if(t>=14)break;t+=4;continue}}
+  else{if(ow<hi){hi=ow;shi=sz}if(ow<=minW){if(t<14){t+=4;continue}if(minW<adv)break;minW=Math.ceil(adv/2/step)*step;t=6}}
   if(hi!==Infinity&&hi-lo<=step)break;
   let nW=ow*Math.sqrt(max*0.99/sz);
   if(lo&&hi!==Infinity)nW=lo*Math.pow(max*0.995/slo,Math.log(hi/lo)/Math.log(shi/slo)); // interpolation entre les deux bornes
@@ -287,9 +344,9 @@ async function best(reg,w,h,label,p0,p1){
   for(const tt of [1.5,1,0.5,0]){if(tt<good.t&&(await tryIt(gw,tt))>max)break}
   if(gw+step<=snap(w)&&good.blob.size<max*0.995)for(const tt of [2.5,3,4,6]){if((await tryIt(gw+step,tt))<=max)break}
  }
- $('prog').style.width=p1*100+'%';
+ progress(p1);
  const r=good||last,pct=(r.blob.size/max*100).toFixed(1);
- const info=`${pct} % du poids cible`+(r.dims[0]>=snap(w)&&pct<98?' (taille max atteinte : monte « Largeur max » pour remplir plus)':'')+`, tolérance couleur ${r.t}, ${frames.length}/${frames.length} frames`;
+ const info=`${pct} % du poids cible`+(r.dims[0]>=snap(w)&&pct<98?' (taille max atteinte : monte « Largeur max » pour remplir plus)':'')+`, tolérance couleur ${r.t}, ${j.frames.length} frame${j.frames.length>1?'s':''}`+(r.dims[0]<adv?`, sous les ${adv} px conseillés pour tenir dans le poids`:'');
  return {...r,info};
 }
 // pad a GIF to an exact byte count with a comment extension inserted before the trailer
@@ -302,48 +359,57 @@ async function padTo(blob,target){
  const out=new Uint8Array(target);out.set(src.subarray(0,src.length-1));out.set(ext,src.length-1);out[target-1]=0x3B;
  return {blob:new Blob([out],{type:'image/gif'}),pad:need};
 }
+const progress=x=>{const p=Math.round(x*100);$('prog').style.width=p+'%';$('bar').setAttribute('aria-valuenow',p)};
 const mb=b=>(b.size/1e6).toFixed(3)+' Mo ('+b.size.toLocaleString('fr-FR')+' octets)';
+let geo=null; // géométrie utilisée pour les fichiers affichés, pas celle des curseurs
 function mock(){
- const m=$('mock'),W=v('W'),k=m.clientWidth/W,BH=v('BH'),D=v('D'),R=v('R'),AY=v('AY');
- m.style.height=cardH()*k+'px';$('mBan').style.height=BH*k+'px';
- const a=$('mAva').style;a.left=v('AX')*k+'px';a.top=AY*k+'px';a.width=a.height=(D+2*R)*k+'px';a.padding=R*k+'px';
+ const m=$('mock'),{W,BH,D,R,AX,AY,H}=geo,k=m.clientWidth/W;
+ m.style.height=H*k+'px';$('mBan').style.height=BH*k+'px';
+ const a=$('mAva').style;a.left=AX*k+'px';a.top=AY*k+'px';a.width=a.height=(D+2*R)*k+'px';a.padding=R*k+'px';
  const dot=$('mAva').querySelector('i').style,sr=D*0.12,bw=4;
  dot.width=dot.height=2*sr*k+'px';dot.borderWidth=bw/2*k+'px';
  dot.left=dot.top=(R+D/2+D*0.354-sr-bw/2)*k+'px';
  const t=$('mock').querySelector('b').style;t.top=(AY+2*R+D+8)*k+'px';t.fontSize=18*k+'px';t.left=16*k+'px';
 }
 addEventListener('resize',()=>{if(!$('res').hidden)mock()});
+async function generate(){
+ const bw=v('BW'),as=v('AS'),max=LIM(),j={frames,ox,oy,s,srcW,srcH,rat:RAT(),max,ban:banRegion(),ava:avaRegion()};
+ const g={H:cardH()};for(const k of ['W','BH','D','R','AX','AY'])g[k]=v(k);
+ const fill=$('FILL').checked,B=await best(j,j.ban,bw,'Bannière',0,.65),A=await best(j,j.ava,as,'PDP',.65,1);
+ if(fill)for(const o of [B,A])if(o.blob.size<=max){const r=await padTo(o.blob,max);o.blob=r.blob;if(r.pad)o.info+=`, dont ${r.pad.toLocaleString('fr-FR')} octets de remplissage`}
+ for(const i of ['oBan','oAva'])if($(i).src)URL.revokeObjectURL($(i).src);
+ outBan=B.blob;outAva=A.blob;geo=g;$('dlMsg').textContent='';
+ $('oBan').src=$('mBanI').src=URL.createObjectURL(outBan);$('oAva').src=$('mAvaI').src=URL.createObjectURL(outAva);
+ const cap=(o,b)=>`${o.dims[0]}×${o.dims[1]}, ${mb(b)}, ${o.info}`+(b.size>max?' <span class="warn">Au dessus du poids cible même au minimum : ce GIF est trop long, raccourcis la boucle.</span>':'');
+ $('cBan').innerHTML=cap(B,outBan);$('cAva').innerHTML=cap(A,outAva);
+ $('res').hidden=false;mock();
+ say(outBan.size>max||outAva.size>max?'Terminé, mais un fichier dépasse le poids cible : regarde le détail sous l\'image.':'Terminé.',outBan.size>max||outAva.size>max);
+ $('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
 $('go').onclick=async()=>{
- $('go').disabled=true;
- try{
-  const bw=v('BW'),as=v('AS'),max=LIM();
-  const [ra,rb]=RAT(),B=await best(banRegion(),bw,Math.round(bw*rb/ra),'Bannière',0,.65);
-  const A=await best(avaRegion(),as,as,'PDP',.65,1);
-  if($('FILL').checked){for(const o of [B,A]){if(o.blob.size<=max){const r=await padTo(o.blob,max);o.blob=r.blob;if(r.pad)o.info+=`, dont ${r.pad.toLocaleString('fr-FR')} octets de remplissage`}}}
-  outBan=B.blob;outAva=A.blob;
-  const ub=URL.createObjectURL(outBan),ua=URL.createObjectURL(outAva);
-  $('oBan').src=$('mBanI').src=ub;$('oAva').src=$('mAvaI').src=ua;
-  const cap=(o,b)=>`${o.dims[0]}×${o.dims[1]}, ${mb(b)}, ${o.info}`+(b.size>max?' <span class="warn">au dessus du poids cible même au minimum : le GIF est trop long, raccourcis la boucle</span>':'');
-  $('cBan').innerHTML=cap(B,outBan);$('cAva').innerHTML=cap(A,outAva);
-  $('res').hidden=false;mock();$('status').textContent='Terminé.';$('res').scrollIntoView({behavior:'smooth'});
- }catch(err){$('status').textContent='Erreur : '+err.message}
- $('go').disabled=false;
+ if(running||!frames.length)return;
+ stop=false;$('go').disabled=true;$('stop').hidden=false;$('status').setAttribute('aria-busy','true');
+ running=generate().catch(e=>{progress(0);if(!(e instanceof Info))console.warn(e);say(e instanceof Info?e.message:'La génération a échoué, sans doute par manque de mémoire. Baisse « Largeur max bannière » et « Taille max PDP », puis réessaie.',!stop)});
+ await running;running=null;
+ $('go').disabled=false;$('stop').hidden=true;$('status').removeAttribute('aria-busy');
 };
+$('stop').onclick=()=>{stop=true};
 let dl=null,dlP=null;
-const getDl=()=>dlP||(dlP=(async()=>{try{if(!window.claude)return {save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove()}};return await window.claude.use('downloads')}catch{return null}})());
+const getDl=()=>dlP||(dlP=(async()=>{try{if(!window.claude)return {save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3e4)}};return await window.claude.use('downloads')}catch{return null}})());
 getDl().then(d=>dl=d);
 const ERR={declined:'Téléchargement annulé.',rate_limited:'Une fenêtre de téléchargement est déjà ouverte, réessaie dans un instant.',host_unavailable:'Cette app ne peut pas enregistrer de fichiers : ouvre l\'outil dans un navigateur.'};
 async function save(blob,name){
  const msg=$('dlMsg');msg.textContent='';
  const d=dl||await getDl();
  if(!d){msg.textContent='Le téléchargement n\'est pas disponible dans cette vue. Ouvre l\'outil dans un onglet de navigateur sur claude.ai, ou fais clic droit sur l\'image puis « Enregistrer l\'image sous ».';return}
- try{await d.save({filename:name,data:blob});msg.textContent=name+' enregistré.'}
+ try{await d.save({filename:name,data:blob});msg.textContent=name+' téléchargé.'}
  catch(e){msg.textContent=ERR[e?.code]||`Téléchargement impossible (${e?.code||e?.message||'erreur'}). Utilise le clic droit sur l'image.`}
 }
 $('dBan').onclick=()=>outBan&&save(outBan,'banniere.gif');
 $('dAva').onclick=()=>outAva&&save(outAva,'pdp.gif');
 
-syncOut();requestAnimationFrame(loop);
+syncOut();requestAnimationFrame(loop);document.fonts?.ready.then(()=>dirty=true);
+lib().catch(e=>{if(!frames.length)say(e.message,true)});
 }
 </script>
 </body>
